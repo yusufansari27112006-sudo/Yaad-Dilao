@@ -1,0 +1,31 @@
+name: APK banao
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          npm init -y
+          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8
+          mkdir www && cp index.html www/
+          npx cap init "Yaad-Dilao" com.yusufansari.yaaddilao --web-dir www
+          npx cap add android
+          mkdir -p android/app/src/main/res/raw
+          python3 -c "import wave,struct;w=wave.open('android/app/src/main/res/raw/ring.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(b''.join(struct.pack('<h',(30000 if i*(880 if i//4410%2 else 1320)*2//22050%2 else -30000) if i%22050<17640 else 0) for i in range(22050*15)));w.close()"
+          sed -i 's|<application|<uses-permission android:name="android.permission.USE_EXACT_ALARM"/><application|' android/app/src/main/AndroidManifest.xml
+          pip install pillow
+          python3 -c "from PIL import Image;import glob;im=Image.open('icon.png');[im.resize(Image.open(f).size).save(f) for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.png')]"
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaad-dilao-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
