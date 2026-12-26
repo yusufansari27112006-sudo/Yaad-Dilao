@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="hi-Latn"><head><meta charset="utf-8">
+<title>Yaad Dilao</title>
+<meta name="claude:search" content="Yaad Dilao is a Hinglish reminder app for medicines, electricity bills and mobile recharge. A person adds a reminder with date, time and repeat, repeating every few minutes, hours or days, and hears it ring while the app is open. White screen with navy, green and orange.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:#fff}
+body{margin:0;color:#000;font:600 16px system-ui,sans-serif}
+.wm{position:fixed;inset:0;z-index:-1;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;font-size:56px;opacity:.09;pointer-events:none}
+main{max-width:480px;margin:auto;padding:16px}
+h1{margin:0 0 12px;font-size:28px;background:#0b2a5b;color:#fff;border-radius:14px;padding:14px;text-align:center}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:2px solid #12813f;padding:12px;border-radius:14px}
+label{display:grid;gap:4px;font-size:13px;min-width:0}
+label.w,form button{grid-column:1/-1}
+input,select{font:inherit;color:#000;background:#fff;border:1px solid #0b2a5b;border-radius:8px;padding:9px;width:100%;box-sizing:border-box}
+button,a.btn{font:inherit;background:#12813f;color:#fff;border:0;border-radius:8px;padding:10px 12px;text-decoration:none;text-align:center}
+ul{list-style:none;padding:0}
+li{background:#fffd;border-left:5px solid #f07c00;border-bottom:1px solid #ccc;padding:12px 10px;overflow-wrap:anywhere}
+.due{color:#000;background:#ffd9a8}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:14px}
+#stop{background:#f07c00;color:#000}
+.acts a.btn{background:#0b2a5b}
+.acts .x{background:#fff;color:#000;border:1px solid #0b2a5b}
+footer{text-align:center;color:#000;font-size:12px;padding:20px 0 14px}
+</style></head><body><div class="wm" aria-hidden="true"><span>💊</span><span>💡</span><span>📱</span><span>💧</span><span>🔥</span><span>🎂</span><span>🏠</span><span>🚗</span><span>📚</span><span>💳</span><span>⏰</span><span>📅</span><span>💊</span><span>💡</span><span>📱</span></div><main>
+<h1>Yaad Dilao</h1>
+<form id="f">
+<label class="w">Kya yaad dilana hai<input id="name" required maxlength="60" placeholder="Jo bhi yaad dilana ho, likhiye"></label>
+<label>Kab kab<select id="rep"><option value="once">Sirf ek baar</option><option value="min">Har ... minute</option><option value="hour">Har ... ghante</option><option value="day">Har ... din</option><option value="month">Har mahine</option></select></label>
+<label>Kitni der (number)<input id="n" type="number" min="1" max="999" value="1" inputmode="numeric"></label>
+<label>Tareekh<input id="date" type="date" required></label>
+<label>Samay<input id="time" type="time" required value="09:00"></label>
+<button>Reminder jodiye</button>
+</form>
+<div id="ring" role="alert" hidden style="position:fixed;inset:0;z-index:9;background:#fff;display:none;place-content:center;gap:16px;text-align:center;padding:24px"><div style="font-size:56px">🔔</div><div id="rt" style="font-size:24px"></div><button id="stop">Ghanti band karein</button></div>
+<p id="note" role="status"></p>
+<ul id="list"></ul>
+<footer>Powered by @Yusuf Ansari</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),p=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+let items=[],armed=null;
+try{items=JSON.parse(localStorage.getItem('yaad'))||[]}catch(e){}
+function save(){sync();try{localStorage.setItem('yaad',JSON.stringify(items))}catch(e){$('note').textContent='Is phone par save nahi ho pa raha.'}}
+const when=i=>new Date(i.date+'T'+i.time);
+function next(i){const d=when(i),n=i.n||1;
+ if(i.rep=='min')d.setMinutes(d.getMinutes()+n);
+ else if(i.rep=='hour')d.setHours(d.getHours()+n);
+ else if(i.rep=='day')d.setDate(d.getDate()+n);
+ else if(i.rep=='d28')d.setDate(d.getDate()+28);
+ else{const y=d.getFullYear(),m=d.getMonth()+1;d.setDate(1);d.setMonth(m);d.setDate(Math.min(i.day,new Date(y,m+1,0).getDate()))}
+ i.date=ymd(d);i.time=p(d.getHours())+':'+p(d.getMinutes())}
+function el(tag,text,cls){const x=document.createElement(tag);x.textContent=text||'';if(cls)x.className=cls;return x}
+function draw(){const L=$('list');L.textContent='';items.sort((a,b)=>when(a)-when(b));
+ if(!items.length)L.append(el('li','Abhi koi reminder nahi hai. Upar se pehla jodiye.'));
+ items.forEach(i=>{const due=when(i)<=new Date(),li=el('li'),a=el('div','','acts');
+  li.append(el('div',i.name),el('small',(due?'Time ho gaya: ':'Agla: ')+when(i).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),due?'due':''));
+  const x=el('button',armed===i?'Pakka hatayein?':'Hatayein','x');x.onclick=()=>{if(armed===i){items=items.filter(y=>y!==i);save()}else armed=i;draw()};
+  a.append(x);li.append(a);L.append(li)})}
+$('date').value=ymd(new Date());
+$('f').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;
+ items.push({name:n,rep:$('rep').value,n:Math.max(1,Math.floor(+$('n').value)||1),date:$('date').value,time:$('time').value,day:+$('date').value.slice(8)});
+ save();draw();$('name').value='';$('note').textContent='Jud gaya. '};
+let ac=null,beep=null;
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+addEventListener('pointerdown',unlock);
+function tone(){if(ac)[880,1320,880,1320,1760,1760].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*.22;o.type='square';o.frequency.value=f;g.gain.value=.9;o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.18)});if(navigator.vibrate)try{navigator.vibrate([500,150,500])}catch(e){}}
+function check(){if(beep)return;const i=items.find(x=>when(x)<=new Date()&&x.rung!==x.date+x.time);if(!i)return;
+ i.rung=i.date+i.time;if(i.rep!='once'){do next(i);while(when(i)<=new Date())}save();draw();$('rt').textContent=i.name;$('ring').hidden=false;$('ring').style.display='grid';tone();beep=setInterval(tone,1500)}
+$('stop').onclick=()=>{unlock();clearInterval(beep);beep=null;$('ring').hidden=true;$('ring').style.display='none';check()};
+const LN=window.Capacitor&&Capacitor.Plugins.LocalNotifications;
+let queue=Promise.resolve();
+function sync(){if(LN)queue=queue.then(doSync).catch(e=>{$('note').textContent='Alarm set nahi hua: '+e.message})}
+async function doSync(){
+ if((await LN.requestPermissions()).display!=='granted'){$('note').textContent='Phone settings mein notification Allow kijiye.';return}
+ await LN.createChannel({id:'ring',name:'Yaad Dilao ghanti',importance:5,sound:'ring.wav',vibration:true,visibility:1});
+ const old=await LN.getPending();if(old.notifications.length)await LN.cancel({notifications:old.notifications});
+ const all=[];items.forEach(i=>{const c={...i};if(c.rep!='once')while(when(c)<=new Date())next(c);
+  for(let k=0;k<60&&when(c)>new Date();k++){all.push({title:c.name,at:when(c)});if(c.rep=='once')break;next(c)}});
+ all.sort((a,b)=>a.at-b.at);
+ if(all.length)await LN.schedule({notifications:all.slice(0,400).map((a,k)=>({id:k+1,title:a.title,body:'Yaad Dilao',channelId:'ring',schedule:{at:a.at,allowWhileIdle:true}}))})}
+sync();draw();check();setInterval(check,5000);setInterval(draw,60000);
+</script></body></html>
